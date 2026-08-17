@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FORM Co. — Studio Builder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 30 families. The browser defers each font FILE until a glyph is
+         actually painted in that face, so this link is cheap; the picker
+         warms faces lazily as rows scroll into view. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Black+Ops+One&family=Bungee&family=Caveat:wght@400;700&family=Cinzel:wght@400;700&family=Creepster&family=Fjalla+One&family=Inter:wght@400;700&family=Lobster&family=Monoton&family=Montserrat:wght@400;700&family=Orbitron:wght@400;700&family=Oswald:wght@400;700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;700&family=Press+Start+2P&family=Righteous&family=Rock+Salt&family=Rubik+Mono+One&family=Russo+One&family=Shadows+Into+Light&family=Special+Elite&family=Staatliches&family=Teko:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- ============ 3D VIEWPORT ============ -->
+    <div id="viewport"></div>
+
+    <!-- Mode HUD (top-left) -->
+    <div class="hud" id="hud">
+      <span class="hud-dot"></span>
+      <span id="hudLabel">Orbit</span>
+    </div>
+
+    <div class="loading-badge" id="loadingBadge" hidden>Loading garment…</div>
+
+    <button
+      id="orbitLockBtn"
+      class="floating-lock-btn"
+      aria-label="Toggle orbit lock"
+      title="Lock/unlock rotation"
+    >
+      <span id="orbitLockIcon">🔓</span>
+    </button>
+
+    <button class="sheet-tab" id="sheetTab" aria-label="Open studio panel">
+      Studio
+    </button>
+
+    <!-- ============ STUDIO PANEL ============ -->
+    <aside class="panel" id="panel">
+      <div class="panel-grip" id="panelGrip"><span></span></div>
+
+      <header class="panel-head">
+        <div>
+          <p class="eyebrow">FORM Co.</p>
+          <h1>Studio Builder</h1>
+        </div>
+        <button class="icon-btn" id="collapseBtn" aria-label="Collapse panel">
+          ×
+        </button>
+      </header>
+
+      <!-- MODE SWITCH -->
+      <div class="mode-switch" role="tablist" aria-label="Interaction mode">
+        <button class="mode-btn" data-mode="orbit" role="tab">Orbit</button>
+        <button class="mode-btn" data-mode="paint" role="tab">Paint</button>
+        <button class="mode-btn" data-mode="place" role="tab">Place</button>
+      </div>
+
+      <div class="panel-scroll">
+        <!-- ============ GARMENT ============ -->
+        <section class="block" data-section="garment">
+          <div class="block-head">
+            <span class="rule"></span>
+            <h2>Garment</h2>
+          </div>
+          <div class="chip-row" id="garmentRow">
+            <button class="chip is-active" data-garment="tee">Tee</button>
+            <button class="chip" data-garment="hoodie">Hoodie</button>
+          </div>
+        </section>
+
+        <!-- ============ COLORS ============ -->
+        <section class="block" data-section="colors">
+          <div class="block-head">
+            <span class="rule"></span>
+            <h2>Base color</h2>
+          </div>
+          <div class="swatch-grid" id="swatchGrid">
+            <button class="swatch is-active" data-color="#FFFFFF" style="--c:#ffffff" aria-label="White"></button>
+            <button class="swatch" data-color="#0A0A0A" style="--c:#0a0a0a" aria-label="Black"></button>
+            <button class="swatch" data-color="#4A4A4A" style="--c:#4a4a4a" aria-label="Charcoal"></button>
+            <button class="swatch" data-color="#9CA3AF" style="--c:#9ca3af" aria-label="Heather grey"></button>
+            <button class="swatch" data-color="#1E3A8A" style="--c:#1e3a8a" aria-label="Navy"></button>
+            <button class="swatch" data-color="#3B82F6" style="--c:#3b82f6" aria-label="Royal blue"></button>
+            <button class="swatch" data-color="#0F766E" style="--c:#0f766e" aria-label="Teal"></button>
+            <button class="swatch" data-color="#166534" style="--c:#166534" aria-label="Forest"></button>
+            <button class="swatch" data-color="#B91C1C" style="--c:#b91c1c" aria-label="Red"></button>
+            <button class="swatch" data-color="#EA580C" style="--c:#ea580c" aria-label="Orange"></button>
+            <button class="swatch" data-color="#FBBF24" style="--c:#fbbf24" aria-label="Gold"></button>
+            <button class="swatch" data-color="#F9A8D4" style="--c:#f9a8d4" aria-label="Pink"></button>
+            <button class="swatch" data-color="#D6CFC0" style="--c:#d6cfc0" aria-label="Sand"></button>
+            <label class="swatch swatch--custom" aria-label="Custom color">
+              <input type="color" id="customColor" value="#ffffff" />
+              +
+            </label>
+          </div>
+        </section>
+
+        <!-- ============ GRAPHICS + TEXT ============ -->
+        <!-- Visibility is managed by setMode(); no `hidden` here, so the
+             controls are present on first paint even before boot runs. -->
+        <section class="block" data-section="graphics">
+          <div class="block-head">
+            <span class="rule"></span>
+            <h2>Graphics</h2>
+            <button
+              class="icon-btn tool-icon-btn"
+              id="textToolBtn"
+              type="button"
+              aria-label="Toggle text panel"
+              aria-expanded="true"
+              aria-controls="textPanel"
+              title="Collapse text panel"
+            >
+              <span aria-hidden="true">Aa</span>
+            </button>
+          </div>
+
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload artwork">
+            <input
+              type="file"
+              id="assetInput"
+              accept="image/png,image/svg+xml,image/jpeg,image/webp"
+              hidden
+            />
+            <span class="dropzone-icon">⇪</span>
+            <span class="dropzone-title">Upload artwork</span>
+            <span class="dropzone-hint">PNG, SVG or JPG — tap the garment to place</span>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="removeBg" checked />
+            <span>Remove background from photos</span>
+          </label>
+
+          <div class="asset-strip" id="assetStrip" hidden></div>
+
+          <div class="resize-block">
+            <div class="resize-block__head">
+              <label class="resize-block__label" for="decalScale">Artwork size</label>
+              <div class="resize-block__exact">
+                <input
+                  type="number"
+                  id="decalScaleNum"
+                  class="num-input"
+                  min="4"
+                  max="300"
+                  value="30"
+                  aria-label="Size in percent"
+                /><span class="num-input__unit">%</span>
+              </div>
+            </div>
+            <!-- <div class="resize-presets" role="group" aria-label="Quick size presets">
+              <button class="size-chip" data-scale="12" type="button">XS</button>
+              <button class="size-chip" data-scale="25" type="button">S</button>
+              <button class="size-chip is-active" data-scale="40" type="button">M</button>
+              <button class="size-chip" data-scale="70" type="button">L</button>
+              <button class="size-chip" data-scale="110" type="button">XL</button>
+              <button class="size-chip" data-scale="180" type="button">XXL</button>
+            </div> -->
+            <input type="range" id="decalScale" style="margin-top: 10px; margin-bottom: 20px;" min="4" max="300" value="30" aria-label="Artwork size" />
+          </div>
+
+          <!-- ============ TEXT TOOL ============ -->
+          <!-- Open by default: these are primary controls, and hiding
+               them behind the Aa toggle made them undiscoverable. -->
+          <div class="text-panel" id="textPanel">
+            <p class="text-panel__title">Text</p>
+            <div class="field">
+              <label for="textInput">Your text</label>
+              <input
+                type="text"
+                id="textInput"
+                class="text-field"
+                placeholder="Type your text…"
+                maxlength="40"
+              />
+            </div>
+
+            <div class="field">
+              <label id="fontLabel">Font</label>
+              <div class="font-picker">
+                <button
+                  type="button"
+                  class="select-field font-picker__btn"
+                  id="fontPickerBtn"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  aria-labelledby="fontLabel fontPickerLabel"
+                >
+                  <span id="fontPickerLabel">Anton</span>
+                  <span class="font-picker__caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="font-popover" id="fontPopover" role="listbox" hidden>
+                  <div class="font-list" id="fontList"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="textSize">Size <output id="textSizeOut">96</output></label>
+              <input type="range" id="textSize" min="16" max="260" value="96" />
+            </div>
+
+            <div class="field">
+              <label for="textTracking">
+                Letter spacing <output id="textTrackingOut">0%</output>
+              </label>
+              <input type="range" id="textTracking" min="-8" max="40" value="0" />
+            </div>
+
+            <div class="field field--inline">
+              <label for="textColor">Text color</label>
+              <div class="inline-controls">
+                <button type="button" class="pill-btn" id="textBold" title="Bold">B</button>
+                <input type="color" id="textColor" value="#111111" class="color-well" />
+              </div>
+            </div>
+
+            <button class="ghost-btn ghost-btn--wide" id="applyTextBtn" type="button">
+              Apply text to garment
+            </button>
+          </div>
+
+
+          <div class="field">
+            <label for="decalRotation">Rotate <output id="decalRotationOut">0°</output></label>
+            <input type="range" id="decalRotation" min="-180" max="180" value="0" />
+          </div>
+        </section>
+
+        <!-- ============ BRUSH (paint mode) ============ -->
+        <section class="block" data-section="tools">
+          <div class="block-head">
+            <span class="rule"></span>
+            <h2>Brush</h2>
+          </div>
+
+          <div class="brush-row">
+            <div class="brush-preview" aria-hidden="true">
+              <span id="brushDot"></span>
+            </div>
+            <div class="brush-fields">
+              <div class="field">
+                <label for="brushSize">Size <output id="brushSizeOut">24</output></label>
+                <input type="range" id="brushSize" min="4" max="120" value="24" />
+              </div>
+              <div class="field">
+                <label for="brushOpacity">Opacity <output id="brushOpacityOut">100%</output></label>
+                <input type="range" id="brushOpacity" min="5" max="100" value="100" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field field--inline">
+            <label for="brushColor">Paint color</label>
+            <input type="color" id="brushColor" value="#e11d48" class="color-well" />
+          </div>
+        </section>
+
+        <!-- ============ HISTORY ============ -->
+        <section class="block" data-section="history">
+          <div class="action-row">
+            <button class="ghost-btn" id="undoBtn">Undo</button>
+            <button class="ghost-btn ghost-btn--danger" id="clearBtn">Clear all</button>
+          </div>
+        </section>
+      </div>
+      <!-- /panel-scroll -->
+
+      <footer class="panel-foot">
+        <button class="secondary-btn" id="previewExportBtn">Preview Design</button>
+        <button class="primary-btn" id="exportBtn">Confirm &amp; Add To Cart</button>
+      </footer>
+    </aside>
+
+    <!-- ============ EXPORT PREVIEW MODAL ============ -->
+    <div class="export-modal-backdrop" id="exportModalBackdrop" hidden aria-modal="true" role="dialog" aria-labelledby="exportModalTitle">
+      <div class="export-modal" id="exportModal">
+        <header class="export-modal__head">
+          <div>
+            <p class="eyebrow">Preview</p>
+            <h2 id="exportModalTitle">2D Design Mockup</h2>
+          </div>
+          <button class="icon-btn" id="exportModalClose" aria-label="Close preview">×</button>
+        </header>
+
+        <div class="export-modal__views" id="exportModalViews">
+          <div class="export-view">
+            <div class="export-view__frame" id="frontFrame">
+              <div class="export-view__spinner" id="frontSpinner"></div>
+              <img class="export-view__img" id="frontImg" alt="Front view" hidden />
+            </div>
+            <p class="export-view__label">Front</p>
+          </div>
+          <div class="export-view">
+            <div class="export-view__frame" id="backFrame">
+              <div class="export-view__spinner" id="backSpinner"></div>
+              <img class="export-view__img" id="backImg" alt="Back view" hidden />
+            </div>
+            <p class="export-view__label">Back</p>
+          </div>
+        </div>
+
+        <footer class="export-modal__foot">
+          <button class="ghost-btn" id="exportModalCancelBtn">Cancel</button>
+          <button class="primary-btn" id="exportModalCartBtn">Confirm &amp; Add To Cart</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Three.js r128 (non-module, unpkg) -->
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+
+    <!-- Studio modules — classic scripts, load order matters -->
+    <script src="./js/fonts.js"></script>
+    <script src="./js/text.js"></script>
+    <script src="./js/paint.js"></script>
+    <script src="./js/vector.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>
